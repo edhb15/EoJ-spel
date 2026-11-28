@@ -18,7 +18,7 @@ class Particles {
         uniform float uScale; void main(){ vC = aColor; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position,1.0);
         gl_PointSize = aSize * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D tex; varying vec3 vC; varying float vA;
-        void main(){ vec4 t = texture2D(tex, gl_PointCoord); gl_FragColor = vec4(vC * t.rgb, t.a * vA); if (gl_FragColor.a < 0.01) discard; }`,
+        void main(){ vec4 t = texture2D(tex, gl_PointCoord); gl_FragColor = vec4(vC * t.rgb * ${blending === THREE.AdditiveBlending ? '2.6' : '1.0'}, t.a * vA); if (gl_FragColor.a < 0.01) discard; }`,
     });
     this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false;
     scene.add(this.points);

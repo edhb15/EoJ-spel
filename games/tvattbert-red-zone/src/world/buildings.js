@@ -212,7 +212,7 @@ normal = normalize(tbn * mapN);`)
       .replace('#include <emissivemap_fragment>', `
 float lit = step(0.975, cellId) * step(1.0, floor(vCell.y)) * (1.0 - burnt);
 float flick = 0.75 + 0.25 * sin(uTime * 7.0 + bid * 3.0 + floor(vCell.x) * 2.1);
-totalEmissiveRadiance = vec3(1.0, 0.62, 0.3) * em.r * lit * uNight * flick * 2.2;`);
+totalEmissiveRadiance = vec3(1.0, 0.62, 0.3) * em.r * lit * uNight * flick * 3.4;`);
   };
   return mat;
 }

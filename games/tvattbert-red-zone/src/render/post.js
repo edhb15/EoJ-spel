@@ -36,7 +36,7 @@ export class Post {
     this.aoMat = mk(SSAO_FS, { tDepth: { value: this.depthTex }, projInv: { value: new THREE.Matrix4() }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(W / 2, H / 2) }, radius: { value: 1.1 }, time: { value: 0 } });
     this.aoBlurMat = mk(AO_BLUR_FS, { tAO: { value: null }, tDepth: { value: this.depthTex }, dir: { value: new THREE.Vector2() }, near: { value: 0.05 }, far: { value: 1400 } });
     this.applyMat = mk(APPLY_FS, { tScene: { value: this.rtA.texture }, tAO: { value: null }, strength: { value: 0.85 } });
-    this.brightMat = mk(BRIGHT_FS, { tSrc: { value: null }, threshold: { value: 1.0 }, exposure: { value: 1 }, texel: { value: new THREE.Vector2() } });
+    this.brightMat = mk(BRIGHT_FS, { tSrc: { value: null }, threshold: { value: 1.75 }, exposure: { value: 1 }, texel: { value: new THREE.Vector2() } });
     this.downMat = mk(DOWN_FS, { tSrc: { value: null }, texel: { value: new THREE.Vector2() } });
     this.upMat = mk(UP_FS, { tSrc: { value: null }, tBase: { value: null }, texel: { value: new THREE.Vector2() }, scatter: { value: 0.7 } });
     this.uniforms = {

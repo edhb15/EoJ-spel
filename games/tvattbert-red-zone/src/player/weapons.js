@@ -136,7 +136,7 @@ export class Weapons {
       g.userData = { hip: [0.2, -0.19, -0.46], ads: [0, -0.075, -0.24], muzzle: [0, 0.024, -0.75], bolt }; M.hunting = g; }
     for (const [k, m] of Object.entries(M)) { m.visible = false; m.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); this.g.vmScene.add(m); }
     this.models = M;
-    this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.g.tex.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.g.tex.flash, color: new THREE.Color(3.2, 2.7, 2.1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     this.flash.scale.setScalar(0.25); this.flash.visible = false; this.g.vmScene.add(this.flash);
   }
 
@@ -257,7 +257,7 @@ export class Weapons {
     this.kick = 1; this.bloom = Math.min(1.5, this.bloom + 0.35);
     const mz = this.muzzleWorld();
     g.fx.muzzle(mz.x, mz.y, mz.z, fwd.x, fwd.y, fwd.z);
-    this.flash.visible = true; this.flashT = 0.045; this.vmFlash.intensity = 6;
+    this.flash.visible = true; this.flashT = 0.045; this.vmFlash.intensity = 1.6;
     this.flash.material.rotation = rand(0, 6.28);
     if (d.pump) setTimeout(() => g.audio?.pump(), 300);
     if (d.bolt) setTimeout(() => g.audio?.click(1200, 0.4), 500);

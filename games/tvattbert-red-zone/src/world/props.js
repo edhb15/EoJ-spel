@@ -19,7 +19,7 @@ export const VEH = {
 // Shared prop materials (one draw call per material per tile)
 export function propMaterials(tex) {
   const M = {
-    paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.55, map: tex.metal, envMapIntensity: 1.5 }),
+    paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.25, map: tex.metal, envMapIntensity: 1.05 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x0e1418, roughness: 0.04, metalness: 0.9, envMapIntensity: 2.4 }),
     rough: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xc0c4ca, roughness: 0.18, metalness: 1.0, envMapIntensity: 1.6 }),
