@@ -231,6 +231,33 @@ export class Audio {
   spit(pos) { if (!this.ok) return; const o = this.out(pos, { reverb: 0.2, gain: 0.8 }); this.noise(o, this.now, 0.25, { f: 1200, f2: 400, q: 1, gain: 0.8 }); }
   glass(pos) { if (!this.ok) return; const o = this.out(pos, { reverb: 0.4, gain: 0.8 }); for (let i = 0; i < 6; i++) this.tone(o, this.now + i * 0.03, 0.2, { type: 'sine', f: rand(2500, 6000), gain: 0.08 }); this.noise(o, this.now, 0.3, { type: 'highpass', f: 3000, gain: 0.5 }); }
 
+  // ---- vehicles
+  engine(on, rpm = 0, load = 0, skid = 0) {
+    if (!this.ok) return;
+    const e = this.loop('engine', () => {
+      const c = this.ctx, o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square';
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+      const g = c.createGain(); g.gain.value = 0;
+      const sk = c.createBufferSource(); sk.buffer = this.noiseBuf; sk.loop = true;
+      const skf = c.createBiquadFilter(); skf.type = 'bandpass'; skf.frequency.value = 1800; skf.Q.value = 3;
+      const skg = c.createGain(); skg.gain.value = 0;
+      o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.sfx); sk.connect(skf); skf.connect(skg); skg.connect(this.sfx);
+      o1.start(); o2.start(); sk.start();
+      return { o1, o2, lp, gain: g, skg };
+    });
+    const t = this.now, f = 32 + rpm * 95;
+    e.o1.frequency.setTargetAtTime(f, t, 0.05); e.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
+    e.lp.frequency.setTargetAtTime(300 + rpm * 1400 + load * 600, t, 0.08);
+    e.gain.gain.setTargetAtTime(on ? 0.05 + load * 0.07 + rpm * 0.03 : 0, t, 0.1);
+    e.skg.gain.setTargetAtTime(on ? skid * 0.18 : 0, t, 0.05);
+  }
+  crash(strength = 1) {
+    if (!this.ok) return; const o = this.out(null, { reverb: 0.3, echo: 0.3, gain: Math.min(1.6, 0.4 + strength) }), t = this.now;
+    this.noise(o, t, 0.5, { type: 'lowpass', f: 1400, f2: 120, gain: 1 }); this.tone(o, t, 0.3, { f: 80, f2: 35, gain: 0.9 });
+    for (let i = 0; i < 4; i++) this.noise(o, t + 0.04 * i, 0.12, { f: 2500 + i * 700, q: 6, gain: 0.35 });
+  }
+  thump(pos) { if (!this.ok) return; const o = this.out(pos, { reverb: 0.2, gain: 1 }); this.tone(o, this.now, 0.18, { f: 90, f2: 40, gain: 1 }); this.noise(o, this.now, 0.15, { type: 'lowpass', f: 700, gain: 0.8 }); }
+  horn() { if (!this.ok) return; const o = this.out(null, { reverb: 0.4, echo: 0.6, gain: 0.5 }), t = this.now; this.tone(o, t, 0.7, { type: 'square', f: 392, gain: 0.25, attack: 0.02 }); this.tone(o, t, 0.7, { type: 'square', f: 494, gain: 0.2, attack: 0.02 }); }
   // ---- loops
   loop(name, build) {
     if (!this.ok) return null;

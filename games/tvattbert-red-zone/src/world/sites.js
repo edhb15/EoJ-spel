@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { F } from './collision.js';
 import { ZONES } from './locations.js';
-import { vehicleGeo, part, VEH } from './props.js';
+import { vehicleGeo, part, VEH, makeBuckets, bucketsToMeshes, propMaterials } from './props.js';
 import { merge } from './structure.js';
 import { textTexture } from '../render/textures.js';
 import { seeded } from '../core/util.js';
@@ -11,14 +11,11 @@ import { seeded } from '../core/util.js';
 export class Sites {
   constructor(game) {
     this.g = game;
-    this.metal = []; this.rough = [];
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25, map: game.tex.metal });
-    this.matRough = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+    this.B = makeBuckets(); this.metal = this.B.paint; this.rough = this.B.rough;
     this.militaryBase(ZONES.find(z => z.id === 'militar'));
     this.research(ZONES.find(z => z.id === 'forskning'));
     for (const zn of ZONES.filter(z => z.type === 'safe')) this.camp(zn);
-    const add = (geos, mat) => { if (!geos.length) return; const m = new THREE.Mesh(merge(geos), mat); m.castShadow = m.receiveShadow = true; game.scene.add(m); };
-    add(this.metal, this.mat); add(this.rough, this.matRough);
+    bucketsToMeshes(this.B, game.propMats || (game.propMats = propMaterials(game.tex)), game.scene);
     this.fence();
   }
   spot(x, z, r = 12) { const s = this.g.findOpenSpot(x, z, r); return { ...s, y: this.g.world.groundHeight(s.x, s.z) }; }
@@ -49,7 +46,10 @@ export class Sites {
       const x = zn.x + Math.cos(a) * 34, z = zn.z + Math.sin(a) * 34; const y = g.world.groundHeight(x, z);
       if (!g.isWalkable(x, z, 0.8)) continue;
       const yaw = -a;
-      part(this.rough, new THREE.BoxGeometry(0.9, 1.25, 3.9), 0x8a7a56, x, y, z, yaw, 0, 0.62, 0);
+      for (let row = 0; row < 4; row++) for (let k = -2; k <= 2; k++) {
+        const bag = new THREE.CapsuleGeometry(0.17, 0.42, 3, 8); bag.rotateX(Math.PI / 2); bag.scale(1.25, 0.9, 1);
+        part(this.rough, bag, [0x8a7a56, 0x7a6c4c, 0x948260][(row + k + 9) % 3], x, y, z, yaw, 0, 0.16 + row * 0.3, k * 0.78 + (row % 2) * 0.39 - 0.2);
+      }
       g.collision.addBox(x, z, yaw, 0.45, 1.95, y - 0.3, y + 1.25, F.ALL & ~F.SIGHT, 'sandbags');
     }
     for (let i = 0; i < 5; i++) { const s = this.spot(zn.x + (rng() - 0.5) * 40, zn.z + (rng() - 0.5) * 40); this.tent(s.x, s.z, rng() * 3); }
@@ -57,7 +57,7 @@ export class Sites {
     vt.forEach((type, i) => {
       const s = this.spot(zn.x + (rng() - 0.5) * 50, zn.z + (rng() - 0.5) * 50, 15); const V = VEH[type];
       const v = { x: s.x, z: s.z, y: s.y, yaw: rng() * 6.28, type, burnt: i === 2, color: 0, tilt: 0, open: false };
-      vehicleGeo(v, this.metal, this.rough);
+      vehicleGeo(v, this.B);
       g.collision.addBox(v.x, v.z, v.yaw, V.W / 2, V.L / 2, v.y - 0.5, v.y + V.H, F.ALL, { metal: true });
       if (!v.burnt) g.loot.container({ id: `fixMB_v${i}`, x: v.x, y: v.y + 1, z: v.z, label: V.label, table: V.table, r: 4.5, hold: 1.8 });
       if (v.burnt) g.fx.addEmitter(v.x, v.y + 1, v.z, 'fire', 1.1);
@@ -103,7 +103,10 @@ export class Sites {
     for (let a = 0; a < 6.28; a += 0.9) {
       const x = zn.x + Math.cos(a) * zn.r * 0.95, z = zn.z + Math.sin(a) * zn.r * 0.95;
       if (!g.isWalkable(x, z, 1.2)) continue; const y = g.world.groundHeight(x, z);
-      part(this.rough, new THREE.BoxGeometry(0.8, 0.9, 3.2), 0x8a7a56, x, y, z, -a, 0, 0.45, 0);
+      for (let row = 0; row < 3; row++) for (let k = -2; k <= 1; k++) {
+        const bag = new THREE.CapsuleGeometry(0.16, 0.4, 3, 8); bag.rotateX(Math.PI / 2); bag.scale(1.2, 0.9, 1);
+        part(this.rough, bag, [0x8a7a56, 0x7a6c4c, 0x948260][(row + k + 9) % 3], x, y, z, -a, 0, 0.15 + row * 0.29, k * 0.74 + (row % 2) * 0.37);
+      }
       g.collision.addBox(x, z, -a, 0.4, 1.6, y - 0.3, y + 0.9, F.PLAYER | F.ZOMBIE | F.BULLET, 'sandbags');
     }
   }

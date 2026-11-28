@@ -172,7 +172,7 @@ export class Interiors {
       const s = this.built.get(it.idx); if (s) s.light.intensity = 0;
       this.current = null;
       g.player.spawn(this.returnTo.x, this.returnTo.z, this.returnTo.yaw);
-      g.terrain.update(g.player.pos.x, g.player.pos.z, 30);
+      g.terrain.update(g.player.pos.x, g.player.pos.z, 30); g.props.buildAllNear(g.player.pos.x, g.player.pos.z);
       fade.style.opacity = 0;
     }, 350);
   }

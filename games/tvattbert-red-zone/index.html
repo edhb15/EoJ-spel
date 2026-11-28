@@ -6,7 +6,7 @@
 <title>TVÄTTBERT: RED ZONE</title>
 <link rel="stylesheet" href="src/styles.css">
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js", "three/addons/Sky.js": "./vendor/Sky.js" } }
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/Sky.js": "./vendor/Sky.js", "three/addons/RoundedBoxGeometry.js": "./vendor/RoundedBoxGeometry.js" } }
 </script>
 </head>
 <body>
@@ -38,6 +38,13 @@
     <div id="ammo"><span id="ammo-mag">0</span><span id="ammo-res">/ 0</span></div>
     <div id="ammo-type"></div>
     <div id="slots"></div>
+  </div>
+  <div id="vehicle" class="hidden">
+    <div id="veh-name">Bil</div>
+    <div><span id="veh-speed">0</span><small> km/h</small></div>
+    <div class="vrow"><span>BRÄNSLE</span><div class="bar"><div id="veh-fuel"></div></div></div>
+    <div class="vrow"><span>SKICK</span><div class="bar"><div id="veh-hp"></div></div></div>
+    <div class="vkeys">[E] kliv ur · [Space] handbroms · [V] kamera · [G] tuta</div>
   </div>
   <div id="messages"></div>
   <canvas id="minimap" width="200" height="200"></canvas>
@@ -89,8 +96,10 @@
       <label>Musens känslighet <input id="set-sens" type="range" min="0.3" max="3" step="0.05" value="1"></label>
       <label>Grafik
         <select id="set-quality">
+          <option value="auto" selected>Automatisk</option>
+          <option value="mobile">Mobil</option>
           <option value="low">Låg</option>
-          <option value="medium" selected>Medel</option>
+          <option value="medium">Medel</option>
           <option value="high">Hög</option>
         </select></label>
       <label>Volym <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
@@ -109,13 +118,14 @@
         <tr><td>E</td><td>Interagera (dörrar, föremål, sök, prata)</td></tr>
         <tr><td>F</td><td>Ficklampa</td></tr>
         <tr><td>H</td><td>Använd bandage / första hjälpen</td></tr>
+        <tr><td>E vid bil</td><td>Kör – W/S gas/broms, A/D styr, Space handbroms, V kamera, G tuta</td></tr>
         <tr><td>Tab / I</td><td>Inventarie</td></tr>
         <tr><td>M</td><td>Karta</td></tr>
         <tr><td>Esc</td><td>Paus</td></tr>
       </table>
       <button id="btn-controls-back">TILLBAKA</button>
     </div>
-    <div class="touch-note">Spelet kräver tangentbord och mus (dator).</div>
+    <div class="touch-note">Pekskärm: dra till vänster för att gå, till höger för att titta. Knapparna skjuter, siktar, hoppar och kör.</div>
     <div class="credits">Spelvärlden är genererad från bifogad STL-modell (CitySlicer, 4×4 km av Göteborg).</div>
   </div>
 </div>
@@ -140,6 +150,7 @@
   </div>
 </div>
 
+<div id="rotate">📱↻<br>Vrid telefonen till liggande läge</div>
 <div id="fade"></div>
 <script src="../../shared/eoj.js" data-optional></script>
 <script type="module" src="src/main.js"></script>

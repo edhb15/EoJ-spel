@@ -15,7 +15,10 @@ npm start
 ```
 
 Öppna sedan http://localhost:8080 (kräver Node 18+). Alternativ: `npx serve .` eller valfri statisk webbserver.
-Lägg till `?quality=low|medium|high` i adressen för att välja grafiknivå (kan även ändras i menyn).
+Grafiknivå väljs i menyn (Automatisk, Mobil, Låg, Medel, Hög) eller med `?quality=mobile|low|medium|high` i adressen.
+"Automatisk" ger Hög på dator och Mobil på telefon/surfplatta.
+
+**Mobil:** öppna länken i telefonens webbläsare och håll telefonen liggande. Spelet visar egna pekkontroller.
 
 ## Kontroller
 
@@ -34,6 +37,13 @@ Lägg till `?quality=low|medium|high` i adressen för att välja grafiknivå (ka
 | Tab / I | Inventarie (använd/släng) |
 | M | Karta |
 | Esc | Paus (infektionens nedräkning fortsätter i verklig tid) |
+| E vid ett fordon | Kör (fungerande bilar, polisbilar, ambulanser och militärfordon finns i staden) |
+| I fordonet | W/S gas/broms/back · A/D styr · Space handbroms · V byt kamera (bakom/förarplats) · G tuta · E kliv ur · mus = titta runt |
+
+**Pekskärm:** dra på vänstra halvan = gå (tryck spaken hela vägen fram = spring), dra på högra halvan = titta.
+Knappar: 🔫 skjut (håll för automateld), ◎ sikta, ⤒ hoppa, ⤓ huka, R ladda om, ✋ använd (lyser när något går att
+använda, håll för att söka), ⇄ byt vapen, ✚ förband, 🔦 ficklampa, och 🎒 / 🗺 / ⏸ överst. I fordon: spaken styr och
+ger gas/broms, ⛔ handbroms, 🚪 kliv ur, 🎥 kamera, 📯 tuta.
 
 ## Hur STL-filen används
 
@@ -65,9 +75,33 @@ ungefärliga (±100 m).
 Bara en STL-fil bifogades – den andra som nämndes saknades. Vid kanten finns avspärrningsstängslet med skyltar
 mot dessa platser. Med den andra STL-filen kan byggverktyget köras på den och världen utökas.
 
+## Grafik
+
+- **Efterbehandling:** HDR-rendering med skärmrymds-ambient occlusion (SSAO), bloom, filmisk färggradering,
+  vinjett, filmkorn och kantutjämning (MSAA, eller FXAA på mobil).
+- **Atmosfär:** höjdbaserad dimma (tjockare i dalar och över älven), procedurella moln som lyses av solen,
+  stjärnor på klara nätter, svävande aska/damm, regn med stänk och våta, reflekterande gator med pölar.
+- **Material:** normalkartor på alla ytor (asfalt, gatsten, granit, gräs, skogsmark, tak, fasader, trä, tyg, hud),
+  fönster som speglar himlen, trottoarer med kantsten och rännsten längs fasaderna (räknas fram ur avståndet till husen).
+- **Modeller:** bilar med riktiga silhuetter, tonade rutor, krom och lampor (polisbilar i svensk blå/gul), träd med
+  bark och vindanimerade löv (senhöstfärger, många kala), gräs som vajar i parkerna, kornischer och detaljer på taken,
+  bänkar, papperskorgar, busshållplatser, pollare och återvinningsstationer, rundade zombier med ansikten, händer och
+  fötter (en del saknar en arm), detaljerade vapen med händer.
+- **Prestanda:** stadens delar byggs i 128 m-rutor i bakgrunden (max ~4 ms per bild), terrängen har detaljnivåer.
+  På Hög ritas ca 370 ritanrop / 1,1 miljoner trianglar per bild (inklusive skuggor), på Mobil ca 270 / 0,57 miljoner.
+
+## Fordon
+
+Ett par hundra av de övergivna fordonen går att köra – fler nära de säkra zonerna. Arkadfysik som följer terrängen
+(lutning i backar), drift med handbromsen, kollisioner mot hus, bilar, barrikader och älvkanten, skador
+(motorn kan dö), bensin som tar slut (bensindunkar finns som loot), handskfack med saker. Man kan köra över
+zombier (militärfordon plöjer igenom), zombier slår på en långsam bil men kan inte bita dig inne i den, och
+motorljudet lockar dit fler. Procedurellt motor-, sladd-, krock- och tutljud.
+
 ## Vad som är implementerat och testat
 
-Automatiska tester (`npm test`) – 6 enhetstester + 40 kontroller som kör det riktiga spelet i headless Chromium:
+Automatiska tester (`npm test`) – 6 enhetstester + 40 spelkontroller + 9 körkontroller + 9 mobilkontroller som kör
+det riktiga spelet i headless Chromium (alla gröna vid senaste körningen):
 
 - **Värld:** STL-baserad stad, terrängströmning i 128 m-rutor, kollision mot hus/vatten/fordon/barrikader,
   avspärrningsstängsel. ✔ testat (gå, springa, hoppa, huka, väggar stoppar)
@@ -100,17 +134,22 @@ Automatiska tester (`npm test`) – 6 enhetstester + 40 kontroller som kör det 
   kakel, 3D-placerade zombieläten (formantsyntes), skrik, vind, regn, åska, sirener, kråkor, hundar, efterklang
   som ändras inomhus/i trånga gator. (Ljudmotorn körs utan fel i testerna; själva ljudet går inte att höra i
   automatiska tester.)
+- **Fordon** – gå in/ur med E, gas, styrning, bränsleförbrukning, köra över zombier, tanka med bensindunk. ✔ testat
+  (Att bilen stannar mot hinder har kontrollerats med en bildruta-för-bildruta-spårning; krockskador har ingen egen automatisk kontroll.)
+- **Mobil** – automatisk mobilgrafik, spak, dra för att titta, skjutknapp, inventarie, kliva in i och köra bil
+  med pekskärm. ✔ testat (emulerad telefon)
 
 ## Begränsningar (ärligt)
 
-- Grafiken är lågpolygon med procedurgenererade texturer – realistisk ljussättning, skuggor, dimma och
-  efterbehandling finns, men inte AAA-detaljer eller fotogrammetri.
+- Grafiken är kraftigt uppgraderad men byggd helt av kod (inga inskannade texturer, inga handgjorda 3D-modeller
+  eller motion capture) i en webbläsare – den når inte samma nivå som stora studiors konsolspel.
 - Byggnaderna från STL är solida volymer; de 72 enterbara husen använder separata genererade interiörer
   (dörren "teleporterar"), medan sjukhuset är sömlöst i världen. Sjukhuset har ett spelbart plan.
-- STL-modellen saknar gatunamn/vägtyp – gator och trottoarer kan inte skiljas åt (all stadsmark är asfalt).
+- STL-modellen saknar gatunamn/vägtyp – trottoarer läggs längs alla fasader, men körfält och vägmarkeringar finns inte.
   Gångbroar mellan sjukhusbyggnader i STL blir smala byggnader ned till marken.
-- Headless-testmiljön renderar i mjukvara (~2 bilder/s), så prestanda på riktig grafikkort är inte uppmätt här;
-  koden håller ~11 ms per uppdatering och ~200 ritanrop / 200 000 trianglar per bild på mellannivå.
+- Mobilstödet är testat med emulerad telefon (Pixel 7, liggande, riktiga pekhändelser) i headless Chromium – inte
+  på en fysisk telefon. Prestandan på riktiga telefoner är därför inte uppmätt.
+- Headless-testmiljön renderar i mjukvara (~2 bilder/s), så bildfrekvensen på ett riktigt grafikkort är inte uppmätt här.
 - Sparning sker i webbläsarens localStorage.
 
 ## Struktur
@@ -120,6 +159,7 @@ tools/build-world.mjs   STL → speldata          src/world/   terräng, byggnad
 tools/serve.mjs         lokal webbserver         src/ai/      zombier, flödesfält, NPC:er
 data/                   genererad världsdata     src/player/  spelare, vapen
 stl/                    bifogad STL              src/game/    spel-loop, infektion, inventarie, loot, händelser, sparning
-tests/                  enhets- och spelstester  src/render/  texturer, miljö/väder, partiklar, efterbehandling
-                                                 src/audio/   ljudmotor   src/ui/  HUD, karta, inventarie, dialog
+tests/                  enhets-, spel-, kör-     src/render/  texturer, miljö/väder/moln, gräs, partiklar, efterbehandling
+                        och mobiltester          src/audio/   ljudmotor   src/ui/  HUD, karta, inventarie, dialog, pekkontroller
+vendor/                 three.js + tillägg       src/core/    indata, grafiknivåer   src/game/vehicles.js  fordon
 ```

@@ -129,6 +129,7 @@ h2 { font-size: 40px; letter-spacing: 6px; margin: 0 0 20px; color: var(--red2);
 .sub { text-align: left; margin: 0 auto; width: min(380px, 90vw); }
 .touch-note { margin-top: 14px; font-size: 12px; color: var(--yellow); }
 @media (hover: hover) and (pointer: fine) { .touch-note { display: none; } }
+.touch-note { color: var(--dim); }
 .sub label { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-size: 14px; }
 .sub select, .sub input { width: 170px; background: #222; color: var(--fg); border: 1px solid #555; padding: 4px; }
 .sub table { width: 100%; font-size: 13px; border-collapse: collapse; }
@@ -138,3 +139,48 @@ h2 { font-size: 40px; letter-spacing: 6px; margin: 0 0 20px; color: var(--red2);
 #go-text { color: #d9cfc0; margin-bottom: 20px; line-height: 1.6; white-space: pre-line; }
 #pause-inf { color: var(--red2); font-weight: 700; margin-bottom: 14px; }
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 15; }
+
+#vehicle { position: absolute; right: 240px; bottom: 22px; text-align: right; min-width: 210px; }
+#veh-name { font-size: 13px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; }
+#veh-speed { font-family: "Consolas", "DejaVu Sans Mono", monospace; font-size: 44px; font-weight: 700; }
+#vehicle small { color: var(--dim); font-size: 14px; }
+#vehicle .vrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11px; color: var(--dim); justify-content: flex-end; }
+#vehicle .vrow .bar { width: 130px; height: 7px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); }
+#vehicle .vrow .bar div { height: 100%; }
+#veh-fuel { background: var(--yellow); } #veh-hp { background: var(--green); }
+#vehicle .vkeys { font-size: 11px; color: var(--dim); margin-top: 6px; }
+
+.panel-close { position: absolute; right: 8px; top: 8px; margin: 0; padding: 4px 10px; font-size: 14px; letter-spacing: 0; z-index: 2; }
+/* ---------- touch controls ---------- */
+#touch { position: fixed; inset: 0; z-index: 5; touch-action: none; -webkit-user-select: none; user-select: none; }
+#t-move { position: absolute; left: 0; top: 18%; width: 45%; bottom: 0; }
+#t-look { position: absolute; right: 0; top: 18%; width: 55%; bottom: 0; }
+#t-stick { position: absolute; width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(0,0,0,.18); pointer-events: none; }
+#t-knob { position: absolute; left: 42px; top: 42px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.35); }
+#touch button { position: relative; pointer-events: auto; width: 54px; height: 54px; margin: 0; padding: 0; border-radius: 50%; font-size: 20px; letter-spacing: 0;
+  background: rgba(20,20,20,.45); border: 1px solid rgba(255,255,255,.3); color: #fff; touch-action: none; }
+#touch button.on, #touch button.toggled { background: rgba(200,22,29,.65); border-color: var(--red2); }
+#touch button.t-big { width: 76px; height: 76px; font-size: 28px; }
+#touch button.t-small { width: 44px; height: 44px; font-size: 18px; border-radius: 10px; }
+#touch #t-use.ready { background: rgba(224,178,58,.7); border-color: var(--yellow); }
+#touch #t-fire.dim { opacity: .8; }
+.t-cluster { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); width: 210px; display: flex; flex-wrap: wrap-reverse; gap: 8px; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
+.t-top { position: absolute; top: max(8px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; gap: 8px; }
+#rotate { display: none; position: fixed; inset: 0; z-index: 50; background: #050505; color: var(--fg); font-size: 22px; text-align: center; align-items: center; justify-content: center; line-height: 1.6; }
+@media (pointer: coarse) and (orientation: portrait) { #rotate { display: flex; } }
+/* ---------- compact HUD for small screens ---------- */
+@media (max-width: 950px), (max-height: 520px) {
+  #compass { width: 260px; top: 4px; } #clock { top: 32px; font-size: 11px; }
+  #stats { left: 10px; bottom: auto; top: 8px; width: 170px; } .stat { margin-top: 2px; font-size: 9px; } .stat span { width: 52px; }
+  #minimap { width: 110px; height: 110px; right: auto; left: 10px; bottom: auto; top: 92px; }
+  #weapon { right: auto; left: 130px; bottom: auto; top: 92px; text-align: left; } #ammo-mag { font-size: 24px; } #slots { display: none; }
+  #vehicle { right: auto; left: 130px; bottom: auto; top: 92px; text-align: left; } #veh-speed { font-size: 28px; } #vehicle .vkeys { display: none; }
+  #messages { left: 10px; bottom: auto; top: 210px; width: 46vw; font-size: 11px; max-height: 30vh; }
+  #infection { top: 44px; min-width: 0; width: min(420px, 60vw); padding: 4px 10px; } #inf-timer { font-size: 30px; } #inf-hint { font-size: 11px; }
+  #location { font-size: 18px; top: 30%; }
+  #prompt { top: 62%; font-size: 13px; }
+  #inventory { width: 96vw; } #inv-body { height: 70vh; flex-direction: column; } #inv-detail { border-left: 0; padding-left: 0; }
+  .screen { align-items: flex-start; overflow-y: auto; }
+  .menu-inner { padding: 8px; margin: auto; } h1 { font-size: clamp(24px, 6vh, 40px); } h2 { font-size: 26px; margin-bottom: 10px; }
+  .tagline { margin-bottom: 10px; } .menu-inner button { margin: 5px auto; padding: 8px; } .credits { margin-top: 10px; }
+}

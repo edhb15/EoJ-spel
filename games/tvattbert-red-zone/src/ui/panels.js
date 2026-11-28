@@ -16,6 +16,10 @@ export class Panels {
       else if (e.code === 'KeyM') this.toggle('mapview');
     });
     game.inventory.onChange = () => { if (this.open === 'inventory') this.renderInventory(); };
+    for (const id of ['inventory', 'mapview', 'dialog']) { // close buttons (needed on touch screens)
+      const x = document.createElement('button'); x.className = 'panel-close'; x.textContent = '✕'; x.onclick = () => this.close();
+      document.getElementById(id).prepend(x);
+    }
   }
   toggle(id) { if (this.open === id) this.close(); else { this.close(true); this.show(id); } }
   show(id) {
@@ -30,7 +34,7 @@ export class Panels {
     const g = this.g;
     for (const id of ['inventory', 'mapview', 'dialog']) $(id).classList.add('hidden');
     const was = this.open; this.open = null; g.uiOpen = false;
-    if (was && !silent && g.state === 'playing') g.input.lock();
+    if (was && !silent && g.state === 'playing' && !g.touch) g.input.lock();
   }
   update() { if (this.open === 'mapview' && this.g.hud.frame % 10 === 0) this.g.hud.drawBigMap(this.g); }
 

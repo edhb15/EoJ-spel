@@ -13,6 +13,7 @@ import { GameTime } from './time.js';
 import { HUD } from '../ui/hud.js';
 import { SPAWN, ZONES, HOSPITAL, districtAt, zoneAt } from '../world/locations.js';
 import { clamp, lerp } from '../core/util.js';
+import { PRESETS, resolveQuality } from '../core/quality.js';
 
 export class Game {
   constructor(settings) {
@@ -24,11 +25,12 @@ export class Game {
   }
 
   async init(onProgress) {
-    const q = this.settings.quality;
+    const q = this.settings.quality = resolveQuality(this.settings.quality);
+    const Q = this.Q = PRESETS[q];
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 1.5 : 1));
+    r.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio) * Q.renderScale);
     r.setSize(innerWidth, innerHeight);
-    r.shadowMap.enabled = q !== 'low'; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = Q.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.8;
     r.outputColorSpace = THREE.SRGBColorSpace;
     document.getElementById('game').appendChild(r.domElement);
@@ -38,14 +40,14 @@ export class Game {
     this.vmScene = new THREE.Scene();
     this.vmCamera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.01, 10);
     this.vmScene.add(this.vmCamera);
-    this.post = new Post(r, q);
+    this.post = new Post(r, Q);
     addEventListener('resize', () => this.resize());
 
     onProgress(0.05, 'Laddar världsdata från STL…');
     this.world = await new WorldData().load('data/', (f, n) => onProgress(0.05 + f * 0.5, `Laddar ${n}…`));
     onProgress(0.6, 'Genererar texturer…');
     await frame();
-    this.tex = makeTextures();
+    this.tex = makeTextures(Q);
     onProgress(0.7, 'Bygger kollisioner…');
     await frame();
     this.collision = new Collision(this.world);
@@ -53,9 +55,9 @@ export class Game {
     this.collision.buildStatic();
     onProgress(0.78, 'Bygger Göteborg…');
     await frame();
-    this.buildings = new Buildings(this.world, this.scene, this.tex);
-    this.terrain = new Terrain(this.world, this.scene, this.tex, q);
-    this.env = new Environment(r, this.scene, this.camera, q);
+    this.buildings = new Buildings(this.world, this.scene, this.tex, Q);
+    this.terrain = new Terrain(this.world, this.scene, this.tex, Q);
+    this.env = new Environment(r, this.scene, this.camera, Q);
     this.time = new GameTime(this.settings.dayLength);
     this.input = new Input(r.domElement);
     this.input.sensitivity = this.settings.sensitivity;
@@ -102,6 +104,7 @@ export class Game {
     return !!(fz && fz.ceil);
   }
   antidoteAvailable() { return this.time.daysPassed >= 2; }
+  vehicleHud(on) { document.getElementById('vehicle').classList.toggle('hidden', !on); document.getElementById('weapon').classList.toggle('hidden', on); document.getElementById('crosshair').classList.toggle('hide', on); }
   findOpenSpot(x, z, maxR = 60) {
     for (let r = 0; r <= maxR; r += 2) {
       for (let a = 0; a < Math.PI * 2; a += r ? 2 / r : 7) {
@@ -127,12 +130,13 @@ export class Game {
   start(load) {
     this.state = 'playing';
     this.input.enabled = true;
-    this.input.lock();
+    if (!this.touch) this.input.lock();
     for (const sys of this.extraSystems) if (sys.onStart) sys.onStart(load);
     if (!load) {
       const s = this.findOpenSpot(SPAWN.x, SPAWN.z, 40);
       this.player.spawn(s.x, s.z, SPAWN.yaw);
     }
+    if (this.props) this.props.buildAllNear(this.player.pos.x, this.player.pos.z);
   }
 
   loop() {
@@ -142,6 +146,7 @@ export class Game {
     if (this.state === 'playing') this.update(dt);
     else if (this.state === 'dead') this.updateDead(dt);
     this.renderFrame(dt);
+    if (this.touch) this.touch.update();
     this.input.endFrame();
   }
 
@@ -150,7 +155,7 @@ export class Game {
     this.time.update(dt);
     const aiming = this.weapons ? this.weapons.aiming : false;
     p.weight = this.inventory ? this.inventory.weight() : 0;
-    p.update(dt, this.uiOpen ? NULL_INPUT : this.input, { aiming, aimSensMul: this.weapons ? this.weapons.aimSensMul() : 1, maxWeight: this.inventory ? this.inventory.maxWeight : 30 });
+    if (this.driving) p.updateNeeds(dt); else p.update(dt, this.uiOpen ? NULL_INPUT : this.input, { aiming, aimSensMul: this.weapons ? this.weapons.aimSensMul() : 1, maxWeight: this.inventory ? this.inventory.maxWeight : 30 });
     for (const sys of this.extraSystems) if (sys.update) sys.update(dt);
     if (!(this.interiors && this.interiors.current)) this.terrain.update(p.pos.x, p.pos.z, 2);
     // location banner
@@ -166,7 +171,7 @@ export class Game {
   renderFrame(dt) {
     const p = this.player;
     const shake = this.cameraShake || { yaw: 0, pitch: 0, roll: 0 };
-    p.applyCamera(this.camera, shake);
+    if (!(this.vehicles && this.vehicles.applyCamera(this.camera, dt, shake))) p.applyCamera(this.camera, shake);
     this.env.update(dt, this.time, p.pos, this.isIndoor());
     this.terrain.tick(this.t);
     const ws = this.buildings.wallMat.userData.shader;
@@ -174,7 +179,7 @@ export class Game {
     const ts = this.terrain.material.userData.shader;
     if (ts) ts.uniforms.uWet.value = this.env.wetness;
     const u = this.post.uniforms;
-    u.uTime.value = this.t; u.uNight.value = this.env.nightAmount;
+    u.uTime.value = this.t; u.uNight.value = this.env.nightAmount; u.uWarm.value = this.env.warmth || 0;
     u.uHealth.value = p.health / 100;
     for (const sys of this.extraSystems) if (sys.preRender) sys.preRender(dt);
     this.vmCamera.position.set(0, 0, 0); this.vmCamera.quaternion.identity();

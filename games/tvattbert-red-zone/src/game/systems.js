@@ -16,6 +16,10 @@ import { Saves } from './save.js';
 import { Panels } from '../ui/panels.js';
 import { Interiors } from '../world/interiors.js';
 import { Sites } from '../world/sites.js';
+import { Grass } from '../render/grass.js';
+import { Vehicles } from './vehicles.js';
+import { Touch } from '../ui/touch.js';
+import { IS_TOUCH } from '../core/quality.js';
 import { HOSPITAL, ZONES } from '../world/locations.js';
 import { rand, chance, clamp, lerp, fmtTime } from '../core/util.js';
 import { F } from '../world/collision.js';
@@ -37,7 +41,11 @@ export function registerSystems(game) {
       g.zombies = new Zombies(g);
       g.hospital = new Hospital(g);
       g.props = new Props(g);
+      g.vehicles = new Vehicles(g);
       g.sites = new Sites(g);
+      g.grass = new Grass(g);
+      g.env.groundFn = (x, z) => g.world.groundHeight(x, z);
+      if (IS_TOUCH || /[?&]touch=1/.test(location.search)) g.touch = new Touch(g);
       g.interiors = new Interiors(g);
       g.npcs = new NPCs(g);
       g.events = new Events(g);
@@ -73,15 +81,15 @@ export function registerSystems(game) {
     },
     update(dt) {
       const g = game, p = g.player;
-      g.weapons.update(dt);
-      g.interact.update(dt);
+      if (!g.driving) { g.weapons.update(dt); g.interact.update(dt); } else { g.hud.prompt(null); g.hud.progress(null); }
+      g.vehicles.update(dt);
       if (g.input.hit('KeyH')) g.quickHeal();
       g.zombies.update(dt);
       g.npcs.update(dt);
       g.hospital.update(dt);
       g.interiors.update(dt);
       g.events.update(dt);
-      if (!g.interiors.current) g.props.update(p.pos.x, p.pos.z);
+      if (!g.interiors.current) { g.props.update(p.pos.x, p.pos.z, g.t); g.grass.update(p.pos.x, p.pos.z, g.t, g.isIndoor()); }
       g.fx.update(dt, g.camera.position);
       g.panels.update();
       // player events -> audio + noise
@@ -153,6 +161,7 @@ export function registerSystems(game) {
 
   game.zombieHit = (z, T) => {
     const g = game, p = g.player;
+    if (g.driving) { g.driving.hp = Math.max(0, g.driving.hp - rand(T.dmg[0], T.dmg[1]) * 0.4); g.audio.bang({ x: z.x, y: z.y + 1, z: z.z }); g.shakeT = 0.15; return; } // safe inside the car
     const dmg = rand(T.dmg[0], T.dmg[1]);
     p.damage(dmg, 'zombie');
     g.damageFlash = Math.min(1, g.damageFlash + 0.6); g.shakeT = 0.25;
@@ -200,6 +209,10 @@ export function registerSystems(game) {
       return true;
     }
     if (u.battery && g.weapons.battery > 98) { g.hud.message('Ficklampan är redan fulladdad.'); return false; }
+    if (u.fuel) {
+      if (!g.vehicles.refuel(u.fuel)) { g.hud.message('Ställ dig vid ett fordon du kan köra (eller sitt i det) för att tanka.', 'warn'); return false; }
+      g.inventory.remove(id, 1); g.audio.drink(); return true;
+    }
     g.inventory.remove(id, 1);
     if (u.hunger) p.hunger = clamp(p.hunger + u.hunger, 0, 100);
     if (u.thirst) p.thirst = clamp(p.thirst + u.thirst, 0, 100);
@@ -241,7 +254,7 @@ export function registerSystems(game) {
   game.die = () => {
     const g = game;
     g.state = 'dead'; g.input.enabled = false; g.input.unlock(); g.turned = false;
-    const cause = { zombie: 'Zombierna slet dig i stycken.', bleed: 'Du förblödde.', hunger: 'Du svalt ihjäl.', thirst: 'Du dog av uttorkning.', fall: 'Fallet blev ditt sista.', acid: 'Den frätande spottan tog dig.' }[g.player.deathCause] || 'Du dog.';
+    const cause = { zombie: 'Zombierna slet dig i stycken.', bleed: 'Du förblödde.', hunger: 'Du svalt ihjäl.', thirst: 'Du dog av uttorkning.', fall: 'Fallet blev ditt sista.', acid: 'Den frätande spottan tog dig.', crash: 'Bilkraschen blev ditt öde.' }[g.player.deathCause] || 'Du dog.';
     setTimeout(() => showGameOver('DU DOG', `${cause}\n\n${statsText(g)}`), 1500);
   };
   game.turn = () => {
