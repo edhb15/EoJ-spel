@@ -24,9 +24,10 @@ const info = await ev(() => {
   const cands = V.list.filter(c => c.type === 'car' || c.type === 'police');
   let pick = null;
   for (const c of cands) {
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), V2 = 2.6;
-    const h = g.collision.raycast(c.x + fx * V2, c.y + 0.8, c.z + fz * V2, fx, 0, fz, 40, 1, true);
-    if (!h) { pick = c; break; }
+    // three parallel rays (centre and both sides of the body) so trees/bollards beside the centre line count
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), V2 = 2.6;
+    const blocked = [-1.1, 0, 1.1].some(l => g.collision.raycast(c.x + fx * V2 + rx * l, c.y + 0.8, c.z + fz * V2 + rz * l, fx, 0, fz, 45, 1, true));
+    if (!blocked) { pick = c; break; }
   }
   window.__car = pick;
   const s = g.findOpenSpot(pick.x + Math.cos(pick.yaw) * 2.2, pick.z - Math.sin(pick.yaw) * 2.2, 6);
