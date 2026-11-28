@@ -4,7 +4,7 @@ import { registerSystems } from './game/systems.js';
 
 const $ = id => document.getElementById(id);
 const SETTINGS_KEY = 'tvattbert.settings';
-const settings = Object.assign({ dayLength: 24, sensitivity: 1, quality: 'medium', volume: 0.8 },
+const settings = Object.assign({ dayLength: 24, sensitivity: 1, quality: 'auto', volume: 0.8 },
   safeJSON(() => localStorage.getItem(SETTINGS_KEY)));
 const params = new URLSearchParams(location.search);
 if (params.get('quality')) settings.quality = params.get('quality');
@@ -45,6 +45,7 @@ function startGame(load) {
   show('menu', false); show('gameover', false); show('pause', false);
   game.hud.show(true);
   if (game.audio) game.audio.resume();
+  if (game.touch) { try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch { /* optional */ } }
   game.start(load);
 }
 $('btn-new').onclick = () => startGame(false);
@@ -74,7 +75,7 @@ function pause() {
   if (game.audio) game.audio.duck(true);
 }
 function resume() {
-  show('pause', false); game.state = 'playing'; game.input.enabled = true; game.input.lock();
+  show('pause', false); game.state = 'playing'; game.input.enabled = true; if (!game.touch) game.input.lock();
   if (game.audio) game.audio.duck(false);
 }
 game.pause = pause;

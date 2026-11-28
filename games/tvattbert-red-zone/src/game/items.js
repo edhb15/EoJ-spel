@@ -14,6 +14,7 @@ export const ITEMS = {
   medkit: { name: 'Första hjälpen-kit', cat: 'Medicin', w: 0.6, icon: '✚', use: { heal: 55, stopBleed: true }, desc: 'Komplett förbandslåda. Återställer mycket hälsa.' },
   painkillers: { name: 'Värktabletter', cat: 'Medicin', w: 0.05, icon: '💊', use: { healOverTime: 30 }, desc: 'Läker långsamt under en minut.' },
   antidote: { name: 'Motgift ZX-7', cat: 'Medicin', w: 0.1, icon: '💉', use: { cure: true }, desc: 'Experimentellt antiviralt motgift framtaget på Sahlgrenska. Stoppar zombieinfektionen omedelbart. Det enda kända botemedlet.' },
+  jerrycan: { name: 'Bensindunk', cat: 'Övrigt', w: 4, icon: '⛽', use: { fuel: 45 }, desc: 'Fyller på 45 % bensin i bilen du sitter i eller står bredvid.' },
   battery: { name: 'Batterier', cat: 'Övrigt', w: 0.05, icon: '🔋', use: { battery: true }, desc: 'Laddar ficklampan till 100 %.' },
   w_pistol: { name: 'Glock 17', cat: 'Vapen', w: 0.9, weapon: 'pistol', desc: 'Polisens tjänstepistol, 9 mm, 17 skott.' },
   w_shotgun: { name: 'Pumphagelgevär', cat: 'Vapen', w: 3.4, weapon: 'shotgun', desc: 'Pumprepeterande hagelgevär, 6 patroner.' },

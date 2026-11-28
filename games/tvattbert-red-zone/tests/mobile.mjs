@@ -1,0 +1,81 @@
+// Mobile emulation test (phone, landscape, touch events): node tests/mobile.mjs [outdir]
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+const require = createRequire(import.meta.url);
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const out = process.argv[2] || 'tests/out/mobile'; fs.mkdirSync(out, { recursive: true });
+const port = 8900 + Math.floor(Math.random() * 90);
+const server = spawn('node', ['tools/serve.mjs', String(port)], { stdio: 'ignore' });
+await new Promise(r => setTimeout(r, 500));
+const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const context = await browser.newContext({ ...pw.devices['Pixel 7 landscape'] });
+const page = await context.newPage();
+const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/GPU stall|404/.test(m.text())) errors.push(m.text()); });
+const results = []; const check = (n, ok, info = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${info ? '  — ' + info : ''}`); };
+const ev = (f, a) => page.evaluate(f, a);
+const waitGame = async sec => { const t0 = await ev(() => window.__game.t); await page.waitForFunction(t => window.__game.t >= t, t0 + sec, { timeout: 300000, polling: 50 }); };
+const cdp = await context.newCDPSession(page);
+const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+const vp = page.viewportSize();
+await page.goto(`http://localhost:${port}/`);
+await page.waitForFunction(() => window.__game && window.__game.state === 'menu', null, { timeout: 240000 });
+const q = await ev(() => ({ q: window.__game.settings.quality, w: innerWidth, h: innerHeight, coarse: matchMedia('(pointer: coarse)').matches }));
+check('Phone gets the mobile graphics preset automatically', q.q === 'mobile', JSON.stringify(q));
+await page.screenshot({ path: `${out}/m-menu.jpg`, type: 'jpeg', quality: 85 });
+await page.tap('#btn-new'); await page.waitForTimeout(800);
+const ui = await ev(() => ({ state: window.__game.state, touch: !!document.getElementById('touch') && !document.getElementById('touch').classList.contains('hidden') }));
+check('Game starts with on-screen touch controls', ui.state === 'playing' && ui.touch, JSON.stringify(ui));
+await ev(() => { const g = window.__game; const s = g.findOpenSpot(700, -1250); g.player.spawn(s.x, s.z, 0.6); for (const z of g.zombies.active) z.state = 7; g.zombies.virtual.length = 0; document.getElementById('messages').innerHTML = ''; });
+await waitGame(0.3);
+await page.screenshot({ path: `${out}/m-hud.jpg`, type: 'jpeg', quality: 85 });
+// joystick forward
+const p0 = await ev(() => ({ x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
+const jx = vp.width * 0.18, jy = vp.height * 0.7;
+await touch('touchStart', [{ x: jx, y: jy, id: 1 }]); await touch('touchMove', [{ x: jx, y: jy - 45, id: 1 }]);
+await waitGame(1.5);
+await touch('touchEnd', [{ x: jx, y: jy - 45, id: 1 }]);
+const p1 = await ev(() => ({ x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
+check('Virtual joystick moves the player', Math.hypot(p1.x - p0.x, p1.z - p0.z) > 2, `${Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(2)} m`);
+// look drag on the right side
+const y0 = await ev(() => window.__game.player.yaw);
+const lx = vp.width * 0.6, ly = vp.height * 0.45;
+await touch('touchStart', [{ x: lx, y: ly, id: 2 }]);
+for (let i = 1; i <= 5; i++) await touch('touchMove', [{ x: lx - i * 20, y: ly, id: 2 }]);
+await waitGame(0.2); await touch('touchEnd', [{ x: lx - 100, y: ly, id: 2 }]);
+const y1 = await ev(() => window.__game.player.yaw);
+check('Dragging on the right turns the camera', Math.abs(y1 - y0) > 0.1, `yaw ${y0.toFixed(2)} -> ${y1.toFixed(2)}`);
+// fire button
+const m0 = await ev(() => window.__game.weapons.mag);
+const fire = await page.$('#t-fire'); const fb = await fire.boundingBox();
+await touch('touchStart', [{ x: fb.x + fb.width / 2, y: fb.y + fb.height / 2, id: 3 }]); await waitGame(0.15); await touch('touchEnd', [{ x: fb.x + fb.width / 2, y: fb.y + fb.height / 2, id: 3 }]);
+await waitGame(0.2);
+const m1 = await ev(() => window.__game.weapons.mag);
+check('Fire button shoots', m1 === m0 - 1, `mag ${m0} -> ${m1}`);
+// inventory button opens the panel, close button closes it
+await page.tap('.t-top button[data-key="Tab"]'); await page.waitForTimeout(400);
+const invOpen = await ev(() => !document.getElementById('inventory').classList.contains('hidden'));
+await page.screenshot({ path: `${out}/m-inventory.jpg`, type: 'jpeg', quality: 85 });
+await page.tap('#inventory .panel-close'); await page.waitForTimeout(300);
+const invClosed = await ev(() => document.getElementById('inventory').classList.contains('hidden'));
+check('Inventory opens and closes by touch', invOpen && invClosed);
+// drive a car with the joystick
+await ev(() => { const g = window.__game, c = g.vehicles.list.find(c => c.type === 'car' || c.type === 'police'); window.__car = c; const s = g.findOpenSpot(c.x + Math.cos(c.yaw) * 2.2, c.z - Math.sin(c.yaw) * 2.2, 6); g.player.spawn(s.x, s.z, Math.atan2(-(c.x - s.x), -(c.z - s.z))); g.player.pitch = -0.2; });
+await waitGame(0.3);
+const useReady = await ev(() => document.getElementById('t-use').classList.contains('ready'));
+const ub = await (await page.$('#t-use')).boundingBox();
+await touch('touchStart', [{ x: ub.x + 20, y: ub.y + 20, id: 4 }]); await waitGame(0.12); await touch('touchEnd', [{ x: ub.x + 20, y: ub.y + 20, id: 4 }]);
+await waitGame(0.3);
+const driving = await ev(() => !!window.__game.driving && !document.getElementById('t-drive').classList.contains('hidden'));
+check('Use button enters a car (driving controls appear)', useReady && driving, JSON.stringify({ useReady, driving }));
+const c0 = await ev(() => ({ x: window.__car.x, z: window.__car.z }));
+await touch('touchStart', [{ x: jx, y: jy, id: 5 }]); await touch('touchMove', [{ x: jx, y: jy - 55, id: 5 }]);
+await waitGame(2.0);
+await page.screenshot({ path: `${out}/m-drive.jpg`, type: 'jpeg', quality: 85 });
+await touch('touchEnd', [{ x: jx, y: jy - 55, id: 5 }]);
+const c1 = await ev(() => ({ x: window.__car.x, z: window.__car.z, s: window.__car.speed }));
+check('Joystick drives the car', Math.hypot(c1.x - c0.x, c1.z - c0.z) > 3, `${Math.hypot(c1.x - c0.x, c1.z - c0.z).toFixed(1)} m`);
+check('No runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+console.log(`\n${results.filter(Boolean).length}/${results.length} mobile checks passed`);
+await browser.close(); server.kill();
+process.exit(results.every(Boolean) ? 0 : 1);

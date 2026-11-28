@@ -95,7 +95,7 @@ export class HUD {
   prompt(text) {
     const p = $('prompt');
     if (!text) { p.style.display = 'none'; return; }
-    p.style.display = 'block'; p.innerHTML = text;
+    p.style.display = 'block'; p.innerHTML = document.getElementById('touch') ? text.replace('<b>[E]</b>', '<b>✋</b>') : text;
   }
   progress(frac, label) {
     const p = $('progress');
@@ -215,6 +215,13 @@ export class HUD {
     $('map-legend').textContent = 'Grön ring = säker zon · Röd ring = farligt område · Rött kors = Sahlgrenska (motgift) · Ljusgrå = byggnader från STL-modellen';
   }
 
+  vehicle(car, kmh) {
+    this._vf = (this._vf || 0) + 1; if (this._vf % 3) return;
+    document.getElementById('veh-speed').textContent = Math.round(kmh);
+    document.getElementById('veh-fuel').style.width = `${car.fuel}%`;
+    document.getElementById('veh-hp').style.width = `${(car.hp / car.maxHp) * 100}%`;
+    document.getElementById('veh-name').textContent = { car: 'Bil', police: 'Polisbil', ambulance: 'Ambulans', military: 'Militärfordon' }[car.type];
+  }
   infection(inf, g) {
     const box = $('infection');
     if (!inf.active) { box.classList.add('hidden'); return; }

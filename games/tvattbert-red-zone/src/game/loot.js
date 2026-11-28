@@ -4,14 +4,14 @@ import { ITEMS } from './items.js';
 
 // [itemId, probability, min, max]
 export const TABLES = {
-  car: [['water', 0.25, 1, 1], ['soda', 0.3, 1, 2], ['crispbread', 0.25, 1, 1], ['bar', 0.25, 1, 2], ['battery', 0.15, 1, 1], ['bandage', 0.15, 1, 1], ['ammo_9mm', 0.06, 3, 8], ['canned', 0.1, 1, 1], ['ammo_12g', 0.04, 2, 4]],
+  car: [['jerrycan', 0.06, 1, 1], ['water', 0.25, 1, 1], ['soda', 0.3, 1, 2], ['crispbread', 0.25, 1, 1], ['bar', 0.25, 1, 2], ['battery', 0.15, 1, 1], ['bandage', 0.15, 1, 1], ['ammo_9mm', 0.06, 3, 8], ['canned', 0.1, 1, 1], ['ammo_12g', 0.04, 2, 4]],
   police: [['ammo_9mm', 0.85, 6, 17], ['w_pistol', 0.25, 1, 1], ['bandage', 0.35, 1, 2], ['battery', 0.35, 1, 1], ['ammo_12g', 0.2, 3, 6], ['w_shotgun', 0.06, 1, 1], ['bar', 0.3, 1, 1]],
-  military: [['ammo_556', 0.85, 10, 30], ['w_rifle', 0.22, 1, 1], ['medkit', 0.3, 1, 1], ['bar', 0.5, 1, 3], ['water', 0.5, 1, 2], ['battery', 0.3, 1, 2], ['ammo_9mm', 0.3, 5, 12]],
+  military: [['jerrycan', 0.25, 1, 1], ['ammo_556', 0.85, 10, 30], ['w_rifle', 0.22, 1, 1], ['medkit', 0.3, 1, 1], ['bar', 0.5, 1, 3], ['water', 0.5, 1, 2], ['battery', 0.3, 1, 2], ['ammo_9mm', 0.3, 5, 12]],
   ambulance: [['bandage', 0.9, 1, 3], ['medkit', 0.4, 1, 1], ['painkillers', 0.6, 1, 2], ['water', 0.3, 1, 1]],
   bus: [['soda', 0.4, 1, 2], ['crispbread', 0.3, 1, 2], ['water', 0.3, 1, 1], ['battery', 0.2, 1, 1], ['bandage', 0.15, 1, 1]],
   trash: [['crispbread', 0.25, 1, 1], ['soda', 0.25, 1, 1], ['battery', 0.12, 1, 1], ['bandage', 0.1, 1, 1], ['herring', 0.05, 1, 1], ['canned', 0.12, 1, 1]],
-  crate: [['canned', 0.4, 1, 2], ['water', 0.45, 1, 2], ['ammo_9mm', 0.25, 5, 12], ['ammo_12g', 0.15, 3, 6], ['bandage', 0.3, 1, 2], ['battery', 0.25, 1, 1], ['medkit', 0.1, 1, 1]],
-  supply: [['canned', 0.9, 2, 3], ['water', 0.9, 2, 3], ['medkit', 0.6, 1, 1], ['ammo_556', 0.6, 20, 40], ['ammo_9mm', 0.6, 10, 20], ['ammo_12g', 0.4, 5, 10], ['battery', 0.6, 1, 2], ['bandage', 0.8, 2, 3]],
+  crate: [['jerrycan', 0.06, 1, 1], ['canned', 0.4, 1, 2], ['water', 0.45, 1, 2], ['ammo_9mm', 0.25, 5, 12], ['ammo_12g', 0.15, 3, 6], ['bandage', 0.3, 1, 2], ['battery', 0.25, 1, 1], ['medkit', 0.1, 1, 1]],
+  supply: [['jerrycan', 0.5, 1, 1], ['canned', 0.9, 2, 3], ['water', 0.9, 2, 3], ['medkit', 0.6, 1, 1], ['ammo_556', 0.6, 20, 40], ['ammo_9mm', 0.6, 10, 20], ['ammo_12g', 0.4, 5, 10], ['battery', 0.6, 1, 2], ['bandage', 0.8, 2, 3]],
   pharmacy: [['medkit', 0.6, 1, 1], ['bandage', 0.9, 1, 3], ['painkillers', 0.8, 1, 2]],
   kitchen: [['canned', 0.5, 1, 2], ['crispbread', 0.5, 1, 2], ['water', 0.45, 1, 2], ['soda', 0.4, 1, 2], ['herring', 0.1, 1, 1], ['bar', 0.2, 1, 1]],
   shop: [['canned', 0.55, 1, 3], ['water', 0.5, 1, 3], ['soda', 0.5, 1, 3], ['crispbread', 0.5, 1, 2], ['bar', 0.4, 1, 3], ['battery', 0.3, 1, 2]],

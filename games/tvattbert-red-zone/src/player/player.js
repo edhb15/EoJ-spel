@@ -57,11 +57,16 @@ export class Player {
     let fx = 0, fz = 0;
     if (input.down('KeyW')) fz -= 1; if (input.down('KeyS')) fz += 1;
     if (input.down('KeyA')) fx -= 1; if (input.down('KeyD')) fx += 1;
+    let analog = 1;
+    if (input.axis && Math.hypot(input.axis.x, input.axis.y) > 0.12) { // touch joystick
+      fx = input.axis.x; fz = input.axis.y; analog = Math.min(1, Math.hypot(fx, fz));
+    }
     const len = Math.hypot(fx, fz); if (len > 0) { fx /= len; fz /= len; }
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     const wx = fx * c + fz * s, wz = -fx * s + fz * c;
     this.moving = len > 0;
-    const wantSprint = input.down('ShiftLeft') && fz < 0 && this.crouch < 0.3 && !opts.aiming;
+    const stickSprint = input.axis && input.axis.y < -0.55 && Math.hypot(input.axis.x, input.axis.y) > 0.93;
+    const wantSprint = (input.down('ShiftLeft') || stickSprint) && fz < 0 && this.crouch < 0.3 && !opts.aiming;
     if (wantSprint && this.stamina <= 0.5) this.exhausted = true;
     if (this.exhausted && this.stamina > 25) this.exhausted = false;
     this.sprinting = wantSprint && this.moving && !this.exhausted && this.onGround;
@@ -69,6 +74,7 @@ export class Player {
     if (this.crouch > 0.5) speed = 1.7;
     if (opts.aiming) speed = Math.min(speed, 2.2);
     if (this.health < 25) speed *= 0.85;
+    if (!this.sprinting) speed *= Math.max(0.35, analog);
     const over = Math.max(0, this.weight - opts.maxWeight);
     speed *= clamp(1 - over / 20, 0.45, 1);
     if (this.surface() === 'forest') speed *= 0.92;

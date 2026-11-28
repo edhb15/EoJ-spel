@@ -25,6 +25,7 @@ const OUTFITS = {
 };
 const SKINS = [0x8a9a86, 0x9aa08c, 0x7e8c7a, 0xa0a494, 0x8c8a80, 0x6e7a6a];
 
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const ST = { IDLE: 0, WANDER: 1, INVESTIGATE: 2, CHASE: 3, ATTACK: 4, SEARCH: 5, SCREAM: 6, DEAD: 7 };
 
 // body parts: [name, w, h, d, pivot ('top'|'bottom'|'center'), material]
@@ -34,11 +35,48 @@ const PARTS = [
   ['thighL', 0.15, 0.45, 0.15, 'top', 'pants'], ['thighR', 0.15, 0.45, 0.15, 'top', 'pants'], ['shinL', 0.125, 0.47, 0.125, 'top', 'pants'], ['shinR', 0.125, 0.47, 0.125, 'top', 'pants'],
 ];
 
+// Rounded body parts (capsules, a shaped head with a face, hands and feet)
+function partGeometry(name, w, h, d, pivot, mat) {
+  let g;
+  if (name === 'head') {
+    g = new THREE.SphereGeometry(0.5, 16, 12);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y < -0.15) p.setZ(i, z * 0.85);           // narrower jaw
+      if (z > 0.1) uv.setXY(i, 0.5 + (x + 0.5) * 0.5, y + 0.5); // face on the front
+      else uv.setXY(i, (x + 0.5) * 0.5, y + 0.5);
+    }
+    g.scale(w, h, d); g.translate(0, h / 2, 0); g.computeVertexNormals();
+    return g;
+  }
+  if (name === 'pelvis') { g = new THREE.CapsuleGeometry(0.5, 1, 4, 10); g.rotateZ(Math.PI / 2); g.scale(w / 2, h, d); }
+  else { g = new THREE.CapsuleGeometry(0.5, 1, 4, 10); g.scale(w, h / 2, d); }
+  if (pivot === 'top') g.translate(0, -h / 2, 0); else if (pivot === 'bottom') g.translate(0, h / 2, 0);
+  const extra = [];
+  if (name.startsWith('larm')) { const hand = new THREE.SphereGeometry(0.06, 8, 6); hand.scale(0.9, 1.3, 0.6); hand.translate(0, -h - 0.04, 0.01); extra.push(hand); }
+  if (name.startsWith('shin')) { const foot = new THREE.BoxGeometry(0.11, 0.08, 0.25, 1, 1, 1); foot.translate(0, -h + 0.03, 0.06); extra.push(foot); }
+  if (mat === 'skin') { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5); }
+  if (extra.length) {
+    for (const e of extra) { const uv = e.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5); }
+    g = mergeGeos([g, ...extra]);
+  }
+  return g;
+}
+function mergeGeos(list) {
+  const geos = list.map(x => (x.index ? x.toNonIndexed() : x));
+  let n = 0; for (const x of geos) n += x.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+  for (const x of geos) { pos.set(x.attributes.position.array, o * 3); nor.set(x.attributes.normal.array, o * 3); uv.set(x.attributes.uv.array, o * 2); o += x.attributes.position.count; }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return out;
+}
+
 export class Zombies {
   constructor(game) {
     this.g = game;
-    const q = game.settings.quality;
-    this.maxActive = q === 'low' ? 45 : q === 'high' ? 110 : 75;
+    this.maxActive = game.Q.maxZombies;
     this.actRadius = 135; this.deactRadius = 175;
     this.active = []; this.virtual = [];
     this.flow = new FlowField(game);
@@ -48,25 +86,20 @@ export class Zombies {
     this.screamCooldown = 0;
     this.thinkIdx = 0;
     this.grid = new Map();
-    this.populationTarget = q === 'low' ? 900 : q === 'high' ? 1600 : 1250;
+    this.populationTarget = game.Q.population;
   }
 
   // ---------------------------------------------------------------- rendering
   buildRender() {
-    const tex = this.makeClothTex();
+    const T = this.g.tex;
     const mats = {
-      skin: new THREE.MeshStandardMaterial({ map: this.makeSkinTex(), roughness: 0.85 }),
-      shirt: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }),
-      pants: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }),
+      skin: new THREE.MeshStandardMaterial({ map: T.skin, normalMap: T.skinN, roughness: 0.62, metalness: 0 }),
+      shirt: new THREE.MeshStandardMaterial({ map: T.fabric, normalMap: T.fabricN, roughness: 0.95 }),
+      pants: new THREE.MeshStandardMaterial({ map: T.fabric, normalMap: T.fabricN, roughness: 0.95 }),
     };
     this.meshes = {};
     for (const [name, w, h, d, pivot, mat] of PARTS) {
-      const geo = new THREE.BoxGeometry(w, h, d);
-      if (pivot === 'top') geo.translate(0, -h / 2, 0); else if (pivot === 'bottom') geo.translate(0, h / 2, 0);
-      if (name === 'head') { // face on +Z: use right half of the skin texture for the front face
-        const uv = geo.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (i >= 16 && i < 20 ? 0.5 : 0));
-      } else if (mat === 'skin') { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5); }
+      const geo = partGeometry(name, w, h, d, pivot, mat);
       const m = new THREE.InstancedMesh(geo, mats[mat], this.maxActive + 40);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.setColorAt(0, new THREE.Color(1, 1, 1));
@@ -79,38 +112,14 @@ export class Zombies {
     const sg = new THREE.SphereGeometry(0.12, 8, 6), sm = new THREE.MeshBasicMaterial({ color: 0x8fdc3a });
     for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(sg, sm); m.visible = false; this.g.scene.add(m); this.spitMeshes.push(m); }
   }
-  makeClothTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-    x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 400; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; x.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
-    for (let i = 0; i < 9; i++) { // blood & dirt
-      x.fillStyle = i < 6 ? `rgba(${90 + Math.random() * 50},10,10,${0.5 + Math.random() * 0.4})` : 'rgba(40,30,20,0.5)';
-      x.beginPath(); x.arc(Math.random() * 128, Math.random() * 128, 4 + Math.random() * 14, 0, 7); x.fill();
-    }
-    x.strokeStyle = 'rgba(20,10,10,0.6)'; for (let i = 0; i < 6; i++) { x.beginPath(); const a = Math.random() * 128; x.moveTo(a, Math.random() * 128); x.lineTo(a + 10, Math.random() * 128); x.stroke(); } // tears
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  makeSkinTex() {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = '#e0e0e0'; x.fillRect(0, 0, 128, 64);
-    for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${60 + Math.random() * 60},${20 + Math.random() * 30},20,${Math.random() * 0.25})`; x.fillRect(Math.random() * 128, Math.random() * 64, 3, 3); }
-    for (let i = 0; i < 5; i++) { x.fillStyle = 'rgba(120,10,10,0.7)'; x.beginPath(); x.arc(Math.random() * 64, Math.random() * 64, 3 + Math.random() * 6, 0, 7); x.fill(); }
-    // face (right half): sunken eyes, open mouth
-    x.fillStyle = 'rgba(25,15,15,0.95)'; x.beginPath(); x.ellipse(82, 24, 7, 5, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(110, 24, 7, 5, 0, 0, 7); x.fill();
-    x.fillStyle = 'rgba(230,220,150,0.9)'; x.fillRect(80, 23, 3, 2); x.fillRect(109, 23, 3, 2);
-    x.fillStyle = 'rgba(40,5,5,0.95)'; x.beginPath(); x.ellipse(96, 48, 10, 6, 0, 0, 7); x.fill();
-    x.fillStyle = 'rgba(200,190,160,0.9)'; for (let i = 0; i < 5; i++) x.fillRect(88 + i * 3.5, 43, 2, 3);
-    x.fillStyle = 'rgba(110,0,0,0.8)'; x.fillRect(90, 52, 4, 10);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-
   // ---------------------------------------------------------------- population
   makeZombie(type, x, z, outfit = 'civil') {
     const T = ZTYPES[type];
     const o = (OUTFITS[outfit] || OUTFITS.civil)();
     if (type === 'runner' && outfit === 'civil' && chance(0.5)) Object.assign(o, OUTFITS.hoodie());
     if (type === 'brute' && outfit === 'civil') Object.assign(o, chance(0.5) ? OUTFITS.police() : OUTFITS.military());
-    return { id: this.nextId++, type, x, z, outfit, shirt: o.shirt, pants: o.pants, skin: pick(SKINS), scale: rand(...T.scale), dir: rand(0, 6.28), goal: null, t: rand(0, 5) };
+    return { id: this.nextId++, type, x, z, outfit, shirt: o.shirt, pants: o.pants, skin: pick(SKINS), scale: rand(...T.scale), dir: rand(0, 6.28), goal: null, t: rand(0, 5),
+      missing: type !== 'brute' && chance(0.14) ? (chance(0.5) ? 'L' : 'R') : '' };
   }
   initPopulation() {
     const W = this.g.world, rng = seeded(7);
@@ -577,6 +586,7 @@ export class Zombies {
       this.setPart(`uarm${L}`, i, torsoM, side * 0.25, 0.53, 0, ap, 0, side * -0.12, z.shirt);
       const ua = M.b.copy(M.l);
       this.setPart(`larm${L}`, i, ua, 0, -0.31, 0, elbow, 0, 0, z.skin);
+      if (z.missing === L) { this.meshes[`larm${L}`].setMatrixAt(i, ZERO); } // torn-off forearm
     }
     // legs
     for (const side of [-1, 1]) {
