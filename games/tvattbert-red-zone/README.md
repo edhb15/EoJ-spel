@@ -100,7 +100,8 @@ motorljudet lockar dit fler. Procedurellt motor-, sladd-, krock- och tutljud.
 
 ## Vad som är implementerat och testat
 
-Automatiska tester (`npm test`) – 6 enhetstester + 40 kontroller som kör det riktiga spelet i headless Chromium:
+Automatiska tester (`npm test`) – 6 enhetstester + 40 spelkontroller + 9 körkontroller + 9 mobilkontroller som kör
+det riktiga spelet i headless Chromium (alla gröna vid senaste körningen):
 
 - **Värld:** STL-baserad stad, terrängströmning i 128 m-rutor, kollision mot hus/vatten/fordon/barrikader,
   avspärrningsstängsel. ✔ testat (gå, springa, hoppa, huka, väggar stoppar)
@@ -133,6 +134,10 @@ Automatiska tester (`npm test`) – 6 enhetstester + 40 kontroller som kör det 
   kakel, 3D-placerade zombieläten (formantsyntes), skrik, vind, regn, åska, sirener, kråkor, hundar, efterklang
   som ändras inomhus/i trånga gator. (Ljudmotorn körs utan fel i testerna; själva ljudet går inte att höra i
   automatiska tester.)
+- **Fordon** – gå in/ur med E, gas, styrning, bränsleförbrukning, köra över zombier, tanka med bensindunk. ✔ testat
+  (Krockskador och kollisioner mot hus har provkörts i förhandsklippet och manuellt, men har ingen egen automatisk kontroll.)
+- **Mobil** – automatisk mobilgrafik, spak, dra för att titta, skjutknapp, inventarie, kliva in i och köra bil
+  med pekskärm. ✔ testat (emulerad telefon)
 
 ## Begränsningar (ärligt)
 
