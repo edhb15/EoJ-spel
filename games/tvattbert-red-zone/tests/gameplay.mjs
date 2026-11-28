@@ -137,9 +137,11 @@ const t0 = await ev(() => window.__game.infection.remainingMs());
 const wallA = Date.now(); await wait(3000); const wallB = Date.now();
 const t1 = await ev(() => window.__game.infection.remainingMs());
 check('Countdown follows real time (wall clock)', Math.abs((t0 - t1) - (wallB - wallA)) < 400, `timer -${t0 - t1} ms over ${wallB - wallA} ms`);
-await ev(() => { const g = window.__game; g.time.advanceHours(10); });
-const t2 = await ev(() => window.__game.infection.remainingMs());
-check('Countdown ignores game-time jumps', Math.abs(t1 - t2) < 1500);
+const wallC = Date.now();
+const t1b = await ev(() => { const g = window.__game, a = g.infection.remainingMs(); g.time.advanceHours(10); return a; });
+const t2 = await ev(() => window.__game.infection.remainingMs()); const wallD = Date.now();
+// 10 game hours must not cost more than the real time that passed between the two reads
+check('Countdown ignores game-time jumps', (t1b - t2) <= (wallD - wallC) + 300, `-${t1b - t2} ms over ${wallD - wallC} ms real`);
 await ev(() => { const g = window.__game; g.time.elapsed = 300; g.time.elapsed = 300; });
 const noCure = await ev(() => window.__game.antidoteAvailable());
 check('No antidote during first two game days', noCure === false);
@@ -203,10 +205,12 @@ check('Inventory opens (Tab) and drinking restores thirst', invOpen && th > 70, 
 
 // --- enterable building
 const ent = await ev(() => { const g = window.__game, it = g.interiors.list[0]; g.interiors.enter(it); return it.type; });
-await wait(1200);
+// the door transition is a short real-time fade; wait for it instead of a fixed delay (slow software rendering)
+await page.waitForFunction(() => !!window.__game.interiors.current, null, { timeout: 60000 }).catch(() => {}); await waitGame(0.3);
 const ent2 = await ev(() => ({ inside: !!window.__game.interiors.current, indoor: window.__game.isIndoor() }));
 await shot('09-interior');
-await ev(() => window.__game.interiors.exit()); await wait(900);
+await ev(() => window.__game.interiors.exit());
+await page.waitForFunction(() => !window.__game.interiors.current, null, { timeout: 60000 }).catch(() => {}); await waitGame(0.3);
 const ent3 = await ev(() => !window.__game.interiors.current && window.__game.world.inBounds(window.__game.player.pos.x, window.__game.player.pos.z));
 check('Enter and leave a building interior', ent2.inside && ent2.indoor && ent3, `type ${ent}`);
 
@@ -227,7 +231,7 @@ await ev(() => { const g = window.__game; g.time.elapsed = 2 * 1440 + 5 * 60; g.
 await wait(1500); await shot('12-storm');
 check('Weather can change (storm/rain)', await ev(() => window.__game.env.rain.visible));
 const sl = await ev(() => { const g = window.__game; for (const z of g.zombies.active) z.state = 7; g.infection.active = false; g.player.health = 100; const zn = { name: 'Test', x: 0, z: 0 }; const h0 = g.time.elapsed; g.sleep(zn); return h0; });
-await wait(1700);
+await page.waitForFunction(h => window.__game.time.elapsed > h + 60, sl, { timeout: 60000 }).catch(() => {});
 const sl2 = await ev(() => window.__game.time.elapsed);
 check('Resting in a safe zone passes time and saves', sl2 > sl + 60 && await ev(() => window.__game.saves.has()));
 
