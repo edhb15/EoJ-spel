@@ -135,7 +135,7 @@ det riktiga spelet i headless Chromium (alla gröna vid senaste körningen):
   som ändras inomhus/i trånga gator. (Ljudmotorn körs utan fel i testerna; själva ljudet går inte att höra i
   automatiska tester.)
 - **Fordon** – gå in/ur med E, gas, styrning, bränsleförbrukning, köra över zombier, tanka med bensindunk. ✔ testat
-  (Krockskador och kollisioner mot hus har provkörts i förhandsklippet och manuellt, men har ingen egen automatisk kontroll.)
+  (Att bilen stannar mot hinder har kontrollerats med en bildruta-för-bildruta-spårning; krockskador har ingen egen automatisk kontroll.)
 - **Mobil** – automatisk mobilgrafik, spak, dra för att titta, skjutknapp, inventarie, kliva in i och köra bil
   med pekskärm. ✔ testat (emulerad telefon)
 
