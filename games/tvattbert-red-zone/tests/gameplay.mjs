@@ -86,6 +86,10 @@ await ev(() => { const g = window.__game, p = g.player, z = window.__tz; const h
 const mag0 = await ev(() => window.__game.weapons.mag);
 await page.mouse.move(400, 225); await page.mouse.down({ button: 'right' }); await waitGame(0.4);
 await ev(() => { const g = window.__game, p = g.player, z = window.__tz; const hb = g.zombies.hitboxes(z).head; const e = p.eye; p.yaw = Math.atan2(-(hb.x - e.x), -(hb.z - e.z)); p.pitch = Math.atan2(hb.y - e.y, Math.hypot(hb.x - e.x, hb.z - e.z)); });
+// re-aim at the exact moment the trigger is processed (the idle zombie sways between frames)
+await ev(() => { const g = window.__game, p = g.player, W = g.weapons, fire0 = W.fire.bind(W);
+  W.fire = (...a) => { const hb = g.zombies.hitboxes(window.__tz).head, e = p.eye; p.yaw = Math.atan2(-(hb.x - e.x), -(hb.z - e.z)); p.pitch = Math.atan2(hb.y - e.y, Math.hypot(hb.x - e.x, hb.z - e.z));
+    p.applyCamera(g.camera, {}); g.camera.updateMatrixWorld(); W.fire = fire0; return fire0(...a); }; });
 await page.mouse.down(); await waitGame(0.05); await page.mouse.up(); await waitGame(0.2); await page.mouse.up({ button: 'right' });
 const sh = await ev(() => ({ mag: window.__game.weapons.mag, hp: window.__tz.hp, state: window.__tz.state, kills: window.__game.stats.kills }));
 check('Firing uses ammo', sh.mag === mag0 - 1, `mag ${mag0} -> ${sh.mag}`);
@@ -133,10 +137,12 @@ await wait(400);
 const infVisible = await ev(() => !document.getElementById('infection').classList.contains('hidden') && document.getElementById('inf-timer').textContent);
 check('Infection warning + 05:00 timer shown', !!infVisible && /^0[45]:\d\d$/.test(infVisible), `timer ${infVisible}`);
 await shot('03-infected');
-const t0 = await ev(() => window.__game.infection.remainingMs());
-const wallA = Date.now(); await wait(3000); const wallB = Date.now();
-const t1 = await ev(() => window.__game.infection.remainingMs());
-check('Countdown follows real time (wall clock)', Math.abs((t0 - t1) - (wallB - wallA)) < 400, `timer -${t0 - t1} ms over ${wallB - wallA} ms`);
+// timestamps taken inside the page, in the same task as each read (slow frames delay evaluate round-trips)
+const A = await ev(() => ({ rem: window.__game.infection.remainingMs(), now: performance.now() }));
+await wait(3000);
+const Bt = await ev(() => ({ rem: window.__game.infection.remainingMs(), now: performance.now() }));
+const t0 = A.rem, t1 = Bt.rem;
+check('Countdown follows real time (wall clock)', Bt.now - A.now > 2900 && Math.abs((t0 - t1) - (Bt.now - A.now)) < 150, `timer -${t0 - t1} ms over ${(Bt.now - A.now).toFixed(0)} ms`);
 const wallC = Date.now();
 const t1b = await ev(() => { const g = window.__game, a = g.infection.remainingMs(); g.time.advanceHours(10); return a; });
 const t2 = await ev(() => window.__game.infection.remainingMs()); const wallD = Date.now();
